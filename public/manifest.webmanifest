@@ -1,0 +1,17 @@
+{
+  "name": "Biryani Bites",
+  "short_name": "Biryani Bites",
+  "description": "Order biryani, sides, and drinks from Biryani Bites.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff8ed",
+  "theme_color": "#c95522",
+  "icons": [
+    {
+      "src": "/biryani-bites-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
