@@ -11,10 +11,25 @@ type OrderRow = {
   created_at: string;
 };
 
+function isCompleteOrder(value: unknown): value is Order {
+  if (!value || typeof value !== "object") return false;
+  const order = value as Partial<Order>;
+  return (
+    typeof order.orderNumber === "string" &&
+    (order.fulfillmentType === "pickup" || order.fulfillmentType === "delivery") &&
+    Array.isArray(order.lines) &&
+    Boolean(order.customer) &&
+    typeof order.grandTotal === "number"
+  );
+}
+
 export async function GET() {
   try {
     const rows = await supabaseRequest<OrderRow[]>("orders?select=id,status,payload,created_at&order=created_at.desc");
-    const orders = rows.map((row) => ({ ...row.payload, id: row.id, status: row.status, createdAt: row.created_at }));
+    const orders = rows.flatMap((row) => {
+      if (!isCompleteOrder(row.payload)) return [];
+      return [{ ...row.payload, id: row.id, status: row.status, createdAt: row.created_at }];
+    });
     return NextResponse.json(orders);
   } catch {
     return NextResponse.json({ error: "Could not load orders" }, { status: 503 });
