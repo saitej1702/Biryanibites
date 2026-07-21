@@ -1,5 +1,5 @@
-import { defaultSpecials } from "@/lib/data";
-import type { Order, SpecialsConfig } from "@/lib/types";
+import { defaultSpecials, menuItems } from "@/lib/data";
+import type { MenuItem, Order, SpecialsConfig } from "@/lib/types";
 
 function readLocalOrders() {
   if (typeof window === "undefined") return [] as Order[];
@@ -21,6 +21,15 @@ function writeLocalSpecials(specials: SpecialsConfig) {
   if (typeof window !== "undefined") {
     localStorage.setItem("biryani-bites-specials", JSON.stringify(specials));
   }
+}
+
+function readLocalMenu() {
+  if (typeof window === "undefined") return menuItems;
+  return JSON.parse(localStorage.getItem("biryani-bites-menu") ?? JSON.stringify(menuItems)) as MenuItem[];
+}
+
+function writeLocalMenu(menu: MenuItem[]) {
+  if (typeof window !== "undefined") localStorage.setItem("biryani-bites-menu", JSON.stringify(menu));
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -94,5 +103,24 @@ export async function saveSpecials(specials: SpecialsConfig) {
     });
   } catch {
     // Keep the local copy until Supabase is ready or connectivity returns.
+  }
+}
+
+export async function loadMenu(): Promise<MenuItem[]> {
+  try {
+    const menu = await request<MenuItem[]>("/api/menu");
+    writeLocalMenu(menu);
+    return menu;
+  } catch {
+    return readLocalMenu();
+  }
+}
+
+export async function saveMenu(menu: MenuItem[]) {
+  writeLocalMenu(menu);
+  try {
+    await request<MenuItem[]>("/api/menu", { method: "PUT", body: JSON.stringify(menu) });
+  } catch {
+    // Preserve the editor changes locally while connectivity is unavailable.
   }
 }

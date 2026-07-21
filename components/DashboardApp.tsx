@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Bike, CheckCircle2, Clock, CookingPot, PackageCheck, Phone, RefreshCw, Save, Truck } from "lucide-react";
+import { Bike, CheckCircle2, Clock, CookingPot, ImagePlus, PackageCheck, Phone, Plus, RefreshCw, Save, Trash2, Truck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { defaultSpecials, deliveryProviders, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
-import { createOrder, loadOrders, loadSpecials, saveSpecials, updateOrder as persistOrder } from "@/lib/shared-data";
-import type { Order, OrderStatus, SpecialsConfig, SpecialTile } from "@/lib/types";
+import { createOrder, loadMenu, loadOrders, loadSpecials, saveMenu, saveSpecials, updateOrder as persistOrder } from "@/lib/shared-data";
+import type { MenuItem, Order, OrderStatus, SpecialsConfig, SpecialTile } from "@/lib/types";
 
 const nextStatuses: OrderStatus[] = ["accepted", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
 
@@ -17,19 +17,111 @@ function statusIcon(status: OrderStatus) {
   return <PackageCheck size={18} />;
 }
 
+function MenuManager({
+  menu,
+  saved,
+  onAdd,
+  onRemove,
+  onChange,
+  onSave
+}: {
+  menu: MenuItem[];
+  saved: boolean;
+  onAdd: () => void;
+  onRemove: (id: string) => void;
+  onChange: (item: MenuItem) => void;
+  onSave: () => void;
+}) {
+  function parseEntries(value: string) {
+    return value
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry, index) => {
+        const [name, amount] = entry.split("|").map((part) => part.trim());
+        return { id: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "option"}-${index + 1}`, name, amount: Number(amount) || 0 };
+      });
+  }
+
+  function parseVariants(value: string): NonNullable<MenuItem["variants"]> {
+    return parseEntries(value).map((entry) => ({ id: entry.id, name: entry.name || "Size", priceDelta: entry.amount }));
+  }
+
+  function parseAddOns(value: string): NonNullable<MenuItem["addOns"]> {
+    return parseEntries(value).map((entry) => ({ id: entry.id, name: entry.name || "Add-on", price: entry.amount }));
+  }
+
+  function update(item: MenuItem, patch: Partial<MenuItem>) {
+    onChange({ ...item, ...patch });
+  }
+
+  function readImage(item: MenuItem, file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => update(item, { imageUrl: String(reader.result) });
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <section className="menu-manager">
+      <div className="detail-heading">
+        <div>
+          <p className="eyebrow">Customer app menu</p>
+          <h2>Menu management</h2>
+          <p>Add dishes, set pricing, switch availability, and upload a dish image.</p>
+        </div>
+        <div className="menu-manager-actions">
+          <button type="button" className="icon-button" onClick={onAdd}><Plus size={17} /> Add item</button>
+          <button type="button" className="icon-button strong" onClick={onSave}><Save size={17} /> {saved ? "Saved" : "Save menu"}</button>
+        </div>
+      </div>
+
+      <div className="menu-admin-list">
+        {menu.map((item) => (
+          <article className="menu-admin-card" key={item.id}>
+            <div className="menu-admin-image">
+              {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <span style={{ background: item.imageTone }} />}
+              <label className="image-upload-control">
+                <ImagePlus size={16} /> Image
+                <input type="file" accept="image/*" onChange={(event) => readImage(item, event.target.files?.[0])} />
+              </label>
+            </div>
+            <div className="menu-admin-fields">
+              <label>Name<input value={item.name} onChange={(event) => update(item, { name: event.target.value })} /></label>
+              <label>Category<input value={item.category} placeholder="Biryani, Starters, Breads..." onChange={(event) => update(item, { category: event.target.value })} /></label>
+              <label>Price (Rs)<input type="number" min="0" value={item.price} onChange={(event) => update(item, { price: Number(event.target.value) || 0 })} /></label>
+              <label>Food type<select value={item.dietType} onChange={(event) => update(item, { dietType: event.target.value as MenuItem["dietType"] })}><option value="veg">Veg</option><option value="egg">Egg</option><option value="chicken">Chicken</option><option value="mutton">Mutton</option></select></label>
+              <label>Spice<select value={item.spice} onChange={(event) => update(item, { spice: event.target.value as MenuItem["spice"] })}><option>Mild</option><option>Medium</option><option>Hot</option></select></label>
+              <label>Image URL<input value={item.imageUrl ?? ""} placeholder="Paste a public image URL" onChange={(event) => update(item, { imageUrl: event.target.value })} /></label>
+              <label>Sizes (name|extra price)<input value={item.variants?.map((option) => `${option.name}|${option.priceDelta}`).join(", ") ?? ""} placeholder="Single|0, Full|110" onChange={(event) => update(item, { variants: parseVariants(event.target.value) })} /></label>
+              <label>Add-ons (name|price)<input value={item.addOns?.map((option) => `${option.name}|${option.price}`).join(", ") ?? ""} placeholder="Extra raita|20" onChange={(event) => update(item, { addOns: parseAddOns(event.target.value) })} /></label>
+              <label className="menu-description">Description<textarea value={item.description} onChange={(event) => update(item, { description: event.target.value })} /></label>
+              <label className="availability-toggle"><input type="checkbox" checked={item.available} onChange={(event) => update(item, { available: event.target.checked })} /> Available to order</label>
+            </div>
+            <button type="button" className="menu-delete" onClick={() => onRemove(item.id)} aria-label={`Remove ${item.name}`}><Trash2 size={17} /></button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function DashboardApp() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [specials, setSpecials] = useState<SpecialsConfig>(defaultSpecials);
   const [specialsSaved, setSpecialsSaved] = useState(false);
+  const [menu, setMenu] = useState<MenuItem[]>(menuItems);
+  const [menuSaved, setMenuSaved] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([loadOrders(), loadSpecials()]).then(([loadedOrders, loadedSpecials]) => {
+    void Promise.all([loadOrders(), loadSpecials(), loadMenu()]).then(([loadedOrders, loadedSpecials, loadedMenu]) => {
       if (!active) return;
       setOrders(loadedOrders);
       setSelectedOrderId(loadedOrders[0]?.id ?? null);
       setSpecials(loadedSpecials);
+      setMenu(loadedMenu);
     });
     return () => {
       active = false;
@@ -80,7 +172,7 @@ export function DashboardApp() {
       ...current,
       tiles: current.tiles.map((tile) => {
         if (tile.id !== tileId) return tile;
-        const selectedItem = patch.itemId ? menuItems.find((item) => item.id === patch.itemId) : undefined;
+        const selectedItem = patch.itemId ? menu.find((item) => item.id === patch.itemId) : undefined;
         return {
           ...tile,
           ...patch,
@@ -101,6 +193,37 @@ export function DashboardApp() {
       setOrders(loaded);
       setSelectedOrderId((current) => current ?? loaded[0]?.id ?? null);
     });
+  }
+
+  function updateMenuItem(item: MenuItem) {
+    setMenu((current) => current.map((entry) => (entry.id === item.id ? item : entry)));
+    setMenuSaved(false);
+  }
+
+  function addMenuItem() {
+    const item: MenuItem = {
+      id: `menu-${crypto.randomUUID().slice(0, 8)}`,
+      category: "Biryani",
+      name: "New menu item",
+      description: "Add a short description",
+      price: 0,
+      dietType: "veg",
+      spice: "Mild",
+      available: true,
+      imageTone: "linear-gradient(135deg, #f4b45f, #bb421b)"
+    };
+    setMenu((current) => [...current, item]);
+    setMenuSaved(false);
+  }
+
+  function removeMenuItem(id: string) {
+    setMenu((current) => current.filter((item) => item.id !== id));
+    setMenuSaved(false);
+  }
+
+  function persistMenu() {
+    void saveMenu(menu);
+    setMenuSaved(true);
   }
 
   return (
@@ -135,6 +258,8 @@ export function DashboardApp() {
           <strong>12-11 p.m.</strong>
         </div>
       </section>
+
+      <MenuManager menu={menu} saved={menuSaved} onAdd={addMenuItem} onRemove={removeMenuItem} onChange={updateMenuItem} onSave={persistMenu} />
 
       <section className="specials-editor">
         <div className="detail-heading">
@@ -189,7 +314,7 @@ export function DashboardApp() {
               <label>
                 Linked item
                 <select value={tile.itemId ?? ""} onChange={(event) => updateSpecialTile(tile.id, { itemId: event.target.value })}>
-                  {menuItems.map((item) => (
+                  {menu.map((item) => (
                     <option value={item.id} key={item.id}>
                       {item.name}
                     </option>
@@ -249,7 +374,7 @@ export function DashboardApp() {
               <div className="detail-section">
                 <h3>Items</h3>
                 {selectedOrder.lines.map((line, index) => {
-                  const item = menuItems.find((entry) => entry.id === line.itemId);
+                  const item = menu.find((entry) => entry.id === line.itemId);
                   return (
                     <div className="item-row" key={`${line.itemId}-${index}`}>
                       <span>{line.quantity}x {item?.name ?? line.itemId}</span>

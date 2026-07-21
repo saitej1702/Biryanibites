@@ -2740,6 +2740,87 @@ textarea {
   padding: 14px;
 }
 
+.menu-manager {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin: 0 auto 16px;
+  max-width: 1180px;
+  padding: 14px;
+}
+
+.menu-manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-admin-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.menu-admin-card {
+  align-items: start;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 118px minmax(0, 1fr) 38px;
+  padding: 12px;
+}
+
+.menu-admin-image {
+  aspect-ratio: 1;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+.menu-admin-image > img,
+.menu-admin-image > span {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.image-upload-control {
+  align-items: center;
+  background: rgba(17, 20, 9, 0.82);
+  bottom: 7px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.75rem;
+  font-weight: 900;
+  gap: 4px;
+  left: 7px;
+  padding: 6px 8px;
+  position: absolute;
+}
+
+.image-upload-control input { display: none; }
+
+.menu-admin-fields {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.menu-admin-fields label { color: var(--muted); display: grid; font-size: 0.76rem; font-weight: 800; gap: 4px; }
+.menu-admin-fields input,
+.menu-admin-fields select,
+.menu-admin-fields textarea { background: #fffaf1; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; min-height: 36px; padding: 7px 8px; width: 100%; }
+.menu-admin-fields textarea { min-height: 58px; resize: vertical; }
+.menu-admin-fields .menu-description { grid-column: span 2; }
+.menu-admin-fields .availability-toggle { align-items: center; color: var(--ink); display: flex; gap: 7px; padding-top: 20px; }
+.menu-admin-fields .availability-toggle input { min-height: auto; width: auto; }
+
+.menu-delete { align-items: center; background: #fff1eb; border: 1px solid #f0b9a6; border-radius: 9px; color: var(--danger); display: inline-flex; height: 36px; justify-content: center; width: 36px; }
+
 .specials-heading-form,
 .specials-editor-grid {
   display: grid;
@@ -2903,6 +2984,10 @@ textarea {
   .specials-editor-grid {
     grid-template-columns: 1fr;
   }
+
+  .menu-admin-card { grid-template-columns: 86px minmax(0, 1fr) 34px; }
+  .menu-admin-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-admin-fields .menu-description { grid-column: span 2; }
 }
 
 @media (max-width: 520px) {

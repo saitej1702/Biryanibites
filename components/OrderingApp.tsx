@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, defaultSpecials, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
-import { createOrder, loadOrders, loadSpecials } from "@/lib/shared-data";
+import { createOrder, loadMenu, loadOrders, loadSpecials } from "@/lib/shared-data";
 import type { CartLine, CustomerDetails, FulfillmentType, MenuItem, Order, SpecialsConfig } from "@/lib/types";
 
 type CustomerView = "home" | "menu" | "order" | "account";
@@ -107,8 +107,8 @@ function lineKey(line: CartLine) {
   return `${line.itemId}:${line.variantId}:${line.addOnIds.join(",")}`;
 }
 
-function getLineTotal(line: CartLine) {
-  const item = menuItems.find((entry) => entry.id === line.itemId);
+function getLineTotal(line: CartLine, items: MenuItem[]) {
+  const item = items.find((entry) => entry.id === line.itemId);
   if (!item) return 0;
   const variant = item.variants?.find((entry) => entry.id === line.variantId);
   const addOns = line.addOnIds
@@ -133,6 +133,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
   const [orderPlaced, setOrderPlaced] = useState<Order | null>(null);
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [specials, setSpecials] = useState<SpecialsConfig>(defaultSpecials);
+  const [menu, setMenu] = useState<MenuItem[]>(menuItems);
 
   useEffect(() => {
     const storedCart = localStorage.getItem("biryani-bites-cart");
@@ -140,6 +141,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
     if (storedCart) setCart(JSON.parse(storedCart) as CartLine[]);
     if (storedCustomer) setCustomer(JSON.parse(storedCustomer) as CustomerDetails);
     void loadSpecials().then(setSpecials);
+    void loadMenu().then(setMenu);
     void getActiveOrder().then(setActiveOrder);
 
     if (view === "menu") {
@@ -164,11 +166,12 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
   }, [customer]);
 
   const filteredItems =
-    activeCategory === "All Menu" ? menuItems : menuItems.filter((item) => item.category === activeCategory);
-  const bestSellerItems = menuItems
+    activeCategory === "All Menu" ? menu.filter((item) => item.available) : menu.filter((item) => item.category === activeCategory && item.available);
+  const bestSellerItems = menu
+    .filter((item) => item.available)
     .filter((item) => ["chicken-dum-biryani", "mutton-biryani", "chicken-65", "chicken-biryani-combo"].includes(item.id))
     .slice(0, 5);
-  const subtotal = cart.reduce((sum, line) => sum + getLineTotal(line), 0);
+  const subtotal = cart.reduce((sum, line) => sum + getLineTotal(line, menu), 0);
   const packagingFee = cart.length > 0 ? 20 : 0;
   const deliveryFee = fulfillmentType === "delivery" && cart.length > 0 ? 35 : 0;
   const grandTotal = subtotal + packagingFee + deliveryFee;
@@ -348,7 +351,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
             <HeroAds />
             {activeOrder && <ActiveOrderTile order={activeOrder} />}
             <CategoryRail view={view} activeCategory={activeCategory} onCategoryClick={setActiveCategory} />
-            <OfferSections specials={specials} bestSellerItems={bestSellerItems} openItem={openItem} />
+            <OfferSections specials={specials} menu={menu} bestSellerItems={bestSellerItems} openItem={openItem} />
           </>
         )}
 
@@ -356,7 +359,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
           <>
             <SearchBox />
             <CategoryRail view={view} activeCategory={activeCategory} onCategoryClick={setActiveCategory} />
-            <MenuSection activeCategory={activeCategory} items={filteredItems} openItem={openItem} />
+            <MenuSection activeCategory={activeCategory} items={filteredItems} allItems={menu} openItem={openItem} />
           </>
         )}
 
@@ -375,6 +378,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
             setCustomer={setCustomer}
             updateQuantity={updateQuantity}
             placeOrder={placeOrder}
+            menu={menu}
           />
         )}
 
@@ -589,10 +593,12 @@ function CategoryIcon({ category }: { category: string }) {
 
 function OfferSections({
   specials,
+  menu,
   bestSellerItems,
   openItem
 }: {
   specials: SpecialsConfig;
+  menu: MenuItem[];
   bestSellerItems: MenuItem[];
   openItem: (item: MenuItem) => void;
 }) {
@@ -608,7 +614,7 @@ function OfferSections({
 
       <section className="specials-grid" aria-label={specials.heading}>
         {specials.tiles.slice(0, 3).map((special, index) => {
-          const item = special.itemId ? menuItems.find((entry) => entry.id === special.itemId) : undefined;
+          const item = special.itemId ? menu.find((entry) => entry.id === special.itemId) : undefined;
           return (
             <button
               type="button"
@@ -655,14 +661,16 @@ function OfferSections({
 function MenuSection({
   activeCategory,
   items,
+  allItems,
   openItem
 }: {
   activeCategory: string;
   items: MenuItem[];
+  allItems: MenuItem[];
   openItem: (item: MenuItem) => void;
 }) {
   const knownCategoryOrder = categories.filter((category) => category !== "All Menu");
-  const itemCategories = Array.from(new Set(menuItems.map((item) => item.category)));
+  const itemCategories = Array.from(new Set(allItems.map((item) => item.category)));
   const categoryOrder = [
     ...knownCategoryOrder,
     ...itemCategories.filter((category) => !knownCategoryOrder.includes(category))
@@ -770,7 +778,8 @@ function OrderSection({
   setFulfillmentType,
   setCustomer,
   updateQuantity,
-  placeOrder
+  placeOrder,
+  menu
 }: {
   cart: CartLine[];
   cartCount: number;
@@ -785,6 +794,7 @@ function OrderSection({
   setCustomer: (value: CustomerDetails) => void;
   updateQuantity: (key: string, delta: number) => void;
   placeOrder: () => void;
+  menu: MenuItem[];
 }) {
   const [selectedPayment, setSelectedPayment] = useState("cod");
   const [pickupTime, setPickupTime] = useState("30");
@@ -890,7 +900,7 @@ function OrderSection({
           </div>
         ) : (
           cart.map((line) => {
-            const item = menuItems.find((entry) => entry.id === line.itemId);
+            const item = menu.find((entry) => entry.id === line.itemId);
             const key = lineKey(line);
             if (!item) return null;
             const variant = item.variants?.find((entry) => entry.id === line.variantId);
@@ -900,7 +910,7 @@ function OrderSection({
                 <div className="cart-line-copy">
                   <strong>{item.name}</strong>
                   <small>{variant?.name ?? item.spice}</small>
-                  <span>{formatCurrency(getLineTotal(line))}</span>
+                  <span>{formatCurrency(getLineTotal(line, menu))}</span>
                 </div>
                 <div className="stepper">
                   <button type="button" onClick={() => updateQuantity(key, -1)} aria-label="Decrease quantity">
