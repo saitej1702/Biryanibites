@@ -2646,6 +2646,28 @@ textarea {
   padding: 18px;
 }
 
+.dashboard-nav {
+  display: flex;
+  gap: 8px;
+  margin: 0 auto 16px;
+  max-width: 1180px;
+}
+
+.dashboard-nav a {
+  background: #fffaf1;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font-weight: 900;
+  padding: 10px 14px;
+}
+
+.dashboard-nav a.active {
+  background: var(--orange-dark);
+  border-color: var(--orange-dark);
+  color: #fff8ed;
+}
+
 .brand-logo {
   background: #000;
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -2974,6 +2996,8 @@ textarea {
   .dashboard-actions {
     flex-wrap: wrap;
   }
+
+  .dashboard-nav { overflow-x: auto; }
 
   .dashboard-grid {
     grid-template-columns: 1fr;

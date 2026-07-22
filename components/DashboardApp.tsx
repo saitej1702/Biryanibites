@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Bike, CheckCircle2, Clock, CookingPot, ImagePlus, PackageCheck, Phone, Plus, RefreshCw, Save, Trash2, Truck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { defaultSpecials, deliveryProviders, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
@@ -8,6 +9,7 @@ import { createOrder, loadMenu, loadOrders, loadSpecials, saveMenu, saveSpecials
 import type { MenuItem, Order, OrderStatus, SpecialsConfig, SpecialTile } from "@/lib/types";
 
 const nextStatuses: OrderStatus[] = ["accepted", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
+type DashboardView = "overview" | "menu" | "specials";
 
 function statusIcon(status: OrderStatus) {
   if (status === "pending") return <Clock size={18} />;
@@ -106,7 +108,7 @@ function MenuManager({
   );
 }
 
-export function DashboardApp() {
+export function DashboardApp({ view = "overview" }: { view?: DashboardView }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [specials, setSpecials] = useState<SpecialsConfig>(defaultSpecials);
@@ -240,11 +242,17 @@ export function DashboardApp() {
           <button type="button" className="icon-button" onClick={refreshOrders}>
             <RefreshCw size={17} /> Refresh
           </button>
-          <button type="button" className="icon-button" onClick={seedDemoOrder}>Demo order</button>
+          {view === "overview" && <button type="button" className="icon-button" onClick={seedDemoOrder}>Demo order</button>}
         </div>
       </header>
 
-      <section className="metric-grid">
+      <nav className="dashboard-nav" aria-label="Dashboard navigation">
+        <Link href="/dashboard" className={view === "overview" ? "active" : ""}>Orders</Link>
+        <Link href="/dashboard/menu" className={view === "menu" ? "active" : ""}>Menu</Link>
+        <Link href="/dashboard/specials" className={view === "specials" ? "active" : ""}>Specials</Link>
+      </nav>
+
+      {view === "overview" && <section className="metric-grid">
         <div>
           <span>Active orders</span>
           <strong>{activeOrders.length}</strong>
@@ -257,11 +265,11 @@ export function DashboardApp() {
           <span>Hours</span>
           <strong>12-11 p.m.</strong>
         </div>
-      </section>
+      </section>}
 
-      <MenuManager menu={menu} saved={menuSaved} onAdd={addMenuItem} onRemove={removeMenuItem} onChange={updateMenuItem} onSave={persistMenu} />
+      {view === "menu" && <MenuManager menu={menu} saved={menuSaved} onAdd={addMenuItem} onRemove={removeMenuItem} onChange={updateMenuItem} onSave={persistMenu} />}
 
-      <section className="specials-editor">
+      {view === "specials" && <section className="specials-editor">
         <div className="detail-heading">
           <div>
             <p className="eyebrow">Customer app content</p>
@@ -324,9 +332,9 @@ export function DashboardApp() {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="dashboard-grid">
+      {view === "overview" && <section className="dashboard-grid">
         <div className="orders-list">
           <h2>Orders</h2>
           {orders.length === 0 ? (
@@ -444,7 +452,7 @@ export function DashboardApp() {
             </div>
           )}
         </div>
-      </section>
+      </section>}
     </main>
   );
 }
