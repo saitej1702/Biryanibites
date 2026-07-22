@@ -1,5 +1,5 @@
-import { defaultSpecials, menuItems } from "@/lib/data";
-import type { MenuItem, Order, SpecialsConfig } from "@/lib/types";
+import { defaultHeroAds, defaultSpecials, menuItems } from "@/lib/data";
+import type { HeroAd, MenuItem, Order, SpecialsConfig } from "@/lib/types";
 
 function readLocalOrders() {
   if (typeof window === "undefined") return [] as Order[];
@@ -30,6 +30,15 @@ function readLocalMenu() {
 
 function writeLocalMenu(menu: MenuItem[]) {
   if (typeof window !== "undefined") localStorage.setItem("biryani-bites-menu", JSON.stringify(menu));
+}
+
+function readLocalAds() {
+  if (typeof window === "undefined") return defaultHeroAds;
+  return JSON.parse(localStorage.getItem("biryani-bites-ads") ?? JSON.stringify(defaultHeroAds)) as HeroAd[];
+}
+
+function writeLocalAds(ads: HeroAd[]) {
+  if (typeof window !== "undefined") localStorage.setItem("biryani-bites-ads", JSON.stringify(ads));
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -123,4 +132,17 @@ export async function saveMenu(menu: MenuItem[]) {
   } catch {
     // Preserve the editor changes locally while connectivity is unavailable.
   }
+}
+
+export async function loadAds(): Promise<HeroAd[]> {
+  try {
+    const ads = await request<HeroAd[]>("/api/ads");
+    writeLocalAds(ads);
+    return ads;
+  } catch { return readLocalAds(); }
+}
+
+export async function saveAds(ads: HeroAd[]) {
+  writeLocalAds(ads);
+  try { await request<HeroAd[]>("/api/ads", { method: "PUT", body: JSON.stringify(ads) }); } catch { /* Local fallback. */ }
 }

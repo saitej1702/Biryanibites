@@ -2771,6 +2771,16 @@ textarea {
   padding: 14px;
 }
 
+.carousel-manager { border-bottom: 1px solid var(--line); margin-bottom: 18px; padding-bottom: 18px; }
+.carousel-admin-list { display: grid; gap: 10px; margin-top: 14px; }
+.carousel-admin-card { align-items: start; background: #fff; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 12px; grid-template-columns: 176px minmax(0, 1fr) 36px; padding: 12px; }
+.carousel-admin-image { aspect-ratio: 16 / 9; background: var(--accent-soft); border-radius: 10px; overflow: hidden; position: relative; }
+.carousel-admin-image img { height: 100%; object-fit: cover; width: 100%; }
+.carousel-admin-fields { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.carousel-admin-fields > strong, .carousel-admin-fields label:last-child { grid-column: span 2; }
+.carousel-admin-fields label { color: var(--muted); display: grid; font-size: .76rem; font-weight: 800; gap: 4px; }
+.carousel-admin-fields input, .carousel-admin-fields select { background: #fffaf1; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; min-height: 36px; padding: 7px 8px; width: 100%; }
+
 .menu-manager-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3012,6 +3022,7 @@ textarea {
   .menu-admin-card { grid-template-columns: 86px minmax(0, 1fr) 34px; }
   .menu-admin-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-admin-fields .menu-description { grid-column: span 2; }
+  .carousel-admin-card { grid-template-columns: 100px minmax(0, 1fr) 34px; }
 }
 
 @media (max-width: 520px) {

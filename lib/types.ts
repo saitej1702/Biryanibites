@@ -48,6 +48,15 @@ export type SpecialsConfig = {
   tiles: SpecialTile[];
 };
 
+export type HeroAd = {
+  id: string;
+  eyebrow: string;
+  title: string;
+  cta: string;
+  href: "/menu" | "/order";
+  imageUrl: string;
+};
+
 export type CartLine = {
   itemId: string;
   variantId: string;

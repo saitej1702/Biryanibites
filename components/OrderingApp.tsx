@@ -35,9 +35,9 @@ import {
   X
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { categories, defaultSpecials, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
-import { createOrder, loadMenu, loadOrders, loadSpecials } from "@/lib/shared-data";
-import type { CartLine, CustomerDetails, FulfillmentType, MenuItem, Order, SpecialsConfig } from "@/lib/types";
+import { categories, defaultHeroAds, defaultSpecials, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
+import { createOrder, loadAds, loadMenu, loadOrders, loadSpecials } from "@/lib/shared-data";
+import type { CartLine, CustomerDetails, FulfillmentType, HeroAd, MenuItem, Order, SpecialsConfig } from "@/lib/types";
 
 type CustomerView = "home" | "menu" | "order" | "account";
 
@@ -71,23 +71,6 @@ const categoryHeadingMap: Record<string, string> = {
   Drinks: "Drinks",
   Combos: "Combos"
 };
-
-const heroAds = [
-  {
-    eyebrow: "Delivery offer",
-    title: "Free delivery on orders above Rs 399",
-    cta: "Order now",
-    href: "/menu",
-    imageUrl: "/food-hero-biryani.png"
-  },
-  {
-    eyebrow: "Pickup deal",
-    title: "Skip the wait, get 10% off pickup",
-    cta: "Plan pickup",
-    href: "/order",
-    imageUrl: "/food-sides-spread.png"
-  }
-];
 
 function isRestaurantOpenNow() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -134,6 +117,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [specials, setSpecials] = useState<SpecialsConfig>(defaultSpecials);
   const [menu, setMenu] = useState<MenuItem[]>(menuItems);
+  const [ads, setAds] = useState<HeroAd[]>(defaultHeroAds);
 
   useEffect(() => {
     const storedCart = localStorage.getItem("biryani-bites-cart");
@@ -142,6 +126,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
     if (storedCustomer) setCustomer(JSON.parse(storedCustomer) as CustomerDetails);
     void loadSpecials().then(setSpecials);
     void loadMenu().then(setMenu);
+    void loadAds().then(setAds);
     void getActiveOrder().then(setActiveOrder);
 
     if (view === "menu") {
@@ -348,7 +333,7 @@ export function OrderingApp({ view = "home" }: OrderingAppProps) {
             <CustomerTopbar />
             <DeliveryTiming />
             <SearchBox />
-            <HeroAds />
+            <HeroAds ads={ads} />
             {activeOrder && <ActiveOrderTile order={activeOrder} />}
             <CategoryRail view={view} activeCategory={activeCategory} onCategoryClick={setActiveCategory} />
             <OfferSections specials={specials} menu={menu} bestSellerItems={bestSellerItems} openItem={openItem} />
@@ -451,21 +436,21 @@ function DeliveryTiming() {
   );
 }
 
-function HeroAds() {
+function HeroAds({ ads }: { ads: HeroAd[] }) {
   const [activeAd, setActiveAd] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setActiveAd((current) => (current + 1) % heroAds.length);
+      setActiveAd((current) => (current + 1) % ads.length);
     }, 4_000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [ads.length]);
 
   return (
     <section className="deal-hero" aria-label="Delivery and pickup offers">
       <div className="deal-hero-track" style={{ transform: `translateX(-${activeAd * 100}%)` }}>
-        {heroAds.map((ad) => (
+        {ads.map((ad) => (
           <article className="deal-hero-slide" key={ad.title}>
             <Image src={ad.imageUrl} alt="" fill priority sizes="(max-width: 680px) 92vw, 430px" />
             <div>
@@ -477,7 +462,7 @@ function HeroAds() {
         ))}
       </div>
       <div className="deal-hero-dots" aria-hidden="true">
-        {heroAds.map((ad, index) => (
+        {ads.map((ad, index) => (
           <button key={ad.title} type="button" className={index === activeAd ? "active" : ""} onClick={() => setActiveAd(index)} tabIndex={-1} />
         ))}
       </div>

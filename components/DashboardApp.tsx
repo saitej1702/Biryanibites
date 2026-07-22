@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bike, CheckCircle2, Clock, CookingPot, ImagePlus, PackageCheck, Phone, Plus, RefreshCw, Save, Trash2, Truck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { defaultSpecials, deliveryProviders, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
-import { createOrder, loadMenu, loadOrders, loadSpecials, saveMenu, saveSpecials, updateOrder as persistOrder } from "@/lib/shared-data";
-import type { MenuItem, Order, OrderStatus, SpecialsConfig, SpecialTile } from "@/lib/types";
+import { defaultHeroAds, defaultSpecials, deliveryProviders, formatCurrency, menuItems, restaurant, statusLabels } from "@/lib/data";
+import { createOrder, loadAds, loadMenu, loadOrders, loadSpecials, saveAds, saveMenu, saveSpecials, updateOrder as persistOrder } from "@/lib/shared-data";
+import type { HeroAd, MenuItem, Order, OrderStatus, SpecialsConfig, SpecialTile } from "@/lib/types";
 
 const nextStatuses: OrderStatus[] = ["accepted", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
 type DashboardView = "overview" | "menu" | "specials";
@@ -108,6 +108,41 @@ function MenuManager({
   );
 }
 
+function CarouselManager({ ads, saved, onAdd, onChange, onRemove, onSave }: { ads: HeroAd[]; saved: boolean; onAdd: () => void; onChange: (ad: HeroAd) => void; onRemove: (id: string) => void; onSave: () => void }) {
+  function update(ad: HeroAd, patch: Partial<HeroAd>) { onChange({ ...ad, ...patch }); }
+  function readImage(ad: HeroAd, file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => update(ad, { imageUrl: String(reader.result) });
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <section className="carousel-manager">
+      <div className="detail-heading">
+        <div><p className="eyebrow">Customer home</p><h2>Ad carousel</h2><p>Slides rotate automatically on the customer home screen.</p></div>
+        <div className="menu-manager-actions"><button type="button" className="icon-button" onClick={onAdd}><Plus size={17} /> Add slide</button><button type="button" className="icon-button strong" onClick={onSave}><Save size={17} /> {saved ? "Saved" : "Save carousel"}</button></div>
+      </div>
+      <div className="carousel-admin-list">
+        {ads.map((ad, index) => (
+          <article className="carousel-admin-card" key={ad.id}>
+            <div className="carousel-admin-image"><img src={ad.imageUrl} alt="" /><label className="image-upload-control"><ImagePlus size={16} /> Image<input type="file" accept="image/*" onChange={(event) => readImage(ad, event.target.files?.[0])} /></label></div>
+            <div className="carousel-admin-fields">
+              <strong>Slide {index + 1}</strong>
+              <label>Small label<input value={ad.eyebrow} onChange={(event) => update(ad, { eyebrow: event.target.value })} /></label>
+              <label>Offer title<input value={ad.title} onChange={(event) => update(ad, { title: event.target.value })} /></label>
+              <label>Button text<input value={ad.cta} onChange={(event) => update(ad, { cta: event.target.value })} /></label>
+              <label>Button goes to<select value={ad.href} onChange={(event) => update(ad, { href: event.target.value as HeroAd["href"] })}><option value="/menu">Menu</option><option value="/order">Order</option></select></label>
+              <label>Image URL<input value={ad.imageUrl} onChange={(event) => update(ad, { imageUrl: event.target.value })} /></label>
+            </div>
+            <button type="button" className="menu-delete" onClick={() => onRemove(ad.id)} disabled={ads.length < 2} aria-label="Remove slide"><Trash2 size={17} /></button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function DashboardApp({ view = "overview" }: { view?: DashboardView }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -115,15 +150,18 @@ export function DashboardApp({ view = "overview" }: { view?: DashboardView }) {
   const [specialsSaved, setSpecialsSaved] = useState(false);
   const [menu, setMenu] = useState<MenuItem[]>(menuItems);
   const [menuSaved, setMenuSaved] = useState(false);
+  const [ads, setAds] = useState<HeroAd[]>(defaultHeroAds);
+  const [adsSaved, setAdsSaved] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([loadOrders(), loadSpecials(), loadMenu()]).then(([loadedOrders, loadedSpecials, loadedMenu]) => {
+    void Promise.all([loadOrders(), loadSpecials(), loadMenu(), loadAds()]).then(([loadedOrders, loadedSpecials, loadedMenu, loadedAds]) => {
       if (!active) return;
       setOrders(loadedOrders);
       setSelectedOrderId(loadedOrders[0]?.id ?? null);
       setSpecials(loadedSpecials);
       setMenu(loadedMenu);
+      setAds(loadedAds);
     });
     return () => {
       active = false;
@@ -228,6 +266,22 @@ export function DashboardApp({ view = "overview" }: { view?: DashboardView }) {
     setMenuSaved(true);
   }
 
+  function updateAd(ad: HeroAd) {
+    setAds((current) => current.map((entry) => (entry.id === ad.id ? ad : entry)));
+    setAdsSaved(false);
+  }
+
+  function addAd() {
+    setAds((current) => [...current, { id: `ad-${crypto.randomUUID().slice(0, 8)}`, eyebrow: "New offer", title: "Add your offer", cta: "Order now", href: "/menu", imageUrl: "/food-hero-biryani.png" }]);
+    setAdsSaved(false);
+  }
+
+  function removeAd(id: string) {
+    if (ads.length < 2) return;
+    setAds((current) => current.filter((ad) => ad.id !== id));
+    setAdsSaved(false);
+  }
+
   return (
     <main className="dashboard-shell">
       <header className="dashboard-header">
@@ -270,6 +324,7 @@ export function DashboardApp({ view = "overview" }: { view?: DashboardView }) {
       {view === "menu" && <MenuManager menu={menu} saved={menuSaved} onAdd={addMenuItem} onRemove={removeMenuItem} onChange={updateMenuItem} onSave={persistMenu} />}
 
       {view === "specials" && <section className="specials-editor">
+        <CarouselManager ads={ads} saved={adsSaved} onAdd={addAd} onChange={updateAd} onRemove={removeAd} onSave={() => { void saveAds(ads); setAdsSaved(true); }} />
         <div className="detail-heading">
           <div>
             <p className="eyebrow">Customer app content</p>

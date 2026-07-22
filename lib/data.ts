@@ -239,6 +239,11 @@ export const defaultSpecials: SpecialsConfig = {
   ]
 };
 
+export const defaultHeroAds = [
+  { id: "delivery-offer", eyebrow: "Delivery offer", title: "Free delivery on orders above Rs 399", cta: "Order now", href: "/menu" as const, imageUrl: "/food-hero-biryani.png" },
+  { id: "pickup-deal", eyebrow: "Pickup deal", title: "Skip the wait, get 10% off pickup", cta: "Plan pickup", href: "/order" as const, imageUrl: "/food-sides-spread.png" }
+];
+
 export function formatCurrency(value: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
